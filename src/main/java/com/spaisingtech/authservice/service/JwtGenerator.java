@@ -21,7 +21,7 @@ import java.util.List;
 
             if (secret == null || secret.length() < 32) {
                 throw new IllegalStateException(
-                        "JWT_SECRET must be at least 256 bits (32 characters)"
+                        "JWT_SECRET must be at least (32 characters)"
                 );
             }
 

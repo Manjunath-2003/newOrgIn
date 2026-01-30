@@ -1,30 +1,67 @@
 package com.spaisingtech.authservice.service;
 
+import com.spaisingtech.authservice.dto.CreateUserProfileRequest;
 import com.spaisingtech.authservice.dto.LoginRequest;
 import com.spaisingtech.authservice.dto.LoginResponse;
+import com.spaisingtech.authservice.dto.RegisterRequest;
+import com.spaisingtech.authservice.dto.RegisterResponse;
+import com.spaisingtech.authservice.entities.Role;
 import com.spaisingtech.authservice.entities.User;
 import com.spaisingtech.authservice.exception.InvalidCredentialsException;
+import com.spaisingtech.authservice.exception.UserAlreadyExistsException;
 import com.spaisingtech.authservice.exception.UserDisabledException;
+import com.spaisingtech.authservice.repository.RoleRepository;
 import com.spaisingtech.authservice.repository.UserRepository;
+import com.spaisingtech.authservice.service.external.UserService;
+import lombok.AllArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Set;
+
 @Service
+@AllArgsConstructor
 public class AuthService {
 
+    private static final String DEFAULT_ROLE = "USER";
+
     private final UserRepository userRepository;
-    private final PasswordEncoder
-            passwordEncoder;
+    private final RoleRepository roleRepository;
+    private final PasswordEncoder passwordEncoder;
     private final JwtGenerator jwtGenerator;
     private final RefreshTokenService refreshTokenService;
+    private final UserService userServiceClient;
 
-    public AuthService(UserRepository userRepository,PasswordEncoder passwordEncoder,
-                       JwtGenerator jwtGenerator,
-                       RefreshTokenService refreshTokenService) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtGenerator = jwtGenerator;
-        this.refreshTokenService = refreshTokenService;
+
+
+    public RegisterResponse register(RegisterRequest request) {
+        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
+            throw new UserAlreadyExistsException();
+        }
+
+        Role userRole = roleRepository.findByName(DEFAULT_ROLE)
+                .orElseThrow(() -> new IllegalStateException("Role USER not found. Ensure roles are seeded."));
+
+        User user = new User();
+        user.setUsername(request.getUsername());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setEnabled(true);
+        user.setRoles(Set.of(userRole));
+        user = userRepository.save(user);
+
+        CreateUserProfileRequest profileReq = CreateUserProfileRequest.builder()
+                .userId(user.getId())
+                .fullName(request.getFullName())
+                .email(request.getEmail())
+                .phone(request.getPhone())
+                .department(request.getDepartment())
+                .designation(request.getDesignation())
+                .businessUnit(request.getBusinessUnit())
+                .tenantId(request.getTenantId())
+                .build();
+
+                userServiceClient.createProfile(profileReq);
+                return new RegisterResponse(user.getId(), user.getUsername(), "Registered successfully");
     }
 
     public LoginResponse login(LoginRequest request) {
