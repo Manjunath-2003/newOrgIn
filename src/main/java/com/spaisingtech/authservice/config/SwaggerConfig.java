@@ -10,9 +10,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @OpenAPIDefinition(
         info = @Info(
-                title = "API Gateway",
+                title = "Auth Service APIs",
                 version = "1.0",
-                description = "API Gateway"
+                description = "Authentication, login, refresh and logout endpoints"
         ),
         security = @SecurityRequirement(name = "bearerAuth")
 )

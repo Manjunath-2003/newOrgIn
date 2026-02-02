@@ -1,6 +1,7 @@
 package com.spaisingtech.authservice.service;
 
 import com.spaisingtech.authservice.exception.InvalidRefreshTokenException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -8,6 +9,7 @@ import java.time.Duration;
 import java.util.UUID;
 
 @Service
+@Slf4j
 public class RefreshTokenService {
 
     private static final Duration REFRESH_TOKEN_TTL = Duration.ofDays(7);
@@ -30,11 +32,13 @@ public class RefreshTokenService {
     }
 
     public Long validateAndGetUserId(String refreshToken) {
+        log.debug("Validating refresh token, present={}", refreshToken != null);
 
         String key = buildKey(refreshToken);
         String userId = redisTemplate.opsForValue().get(key);
 
         if (userId == null) {
+            log.error("Invalid refresh token: not found in Redis");
             throw new InvalidRefreshTokenException();
         }
 

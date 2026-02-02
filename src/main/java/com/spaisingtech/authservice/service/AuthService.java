@@ -14,6 +14,7 @@ import com.spaisingtech.authservice.repository.RoleRepository;
 import com.spaisingtech.authservice.repository.UserRepository;
 import com.spaisingtech.authservice.service.external.UserService;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,7 @@ import java.util.Set;
 
 @Service
 @AllArgsConstructor
+@Slf4j
 public class AuthService {
 
     private static final String DEFAULT_ROLE = "USER";
@@ -84,13 +86,17 @@ public class AuthService {
     }
 
     public LoginResponse refreshToken(String refreshToken) {
+        log.info("Refreshing access token");
+        log.debug("Refresh token present: {}", refreshToken != null);
 
         Long userId = refreshTokenService.validateAndGetUserId(refreshToken);
+        log.debug("Refresh token resolved userId: {}", userId);
 
         User user = userRepository.findById(userId)
                 .orElseThrow(InvalidCredentialsException::new);
 
         if (!user.isEnabled()) {
+            log.warn("User disabled for refresh token userId={}", userId);
             throw new UserDisabledException();
         }
 
