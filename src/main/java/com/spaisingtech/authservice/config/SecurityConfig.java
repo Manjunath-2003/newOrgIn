@@ -1,19 +1,25 @@
 package com.spaisingtech.authservice.config;
 
-import lombok.extern.slf4j.Slf4j;
+import com.spaisingtech.authservice.api.ApiErrorResponseWriter;
+import com.spaisingtech.authservice.exception.ErrorCodes;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpStatus;
 
 @Configuration
 @EnableWebSecurity
-@Slf4j
 public class SecurityConfig {
+
+    private final ApiErrorResponseWriter errorResponseWriter;
+
+    public SecurityConfig(ApiErrorResponseWriter errorResponseWriter) {
+        this.errorResponseWriter = errorResponseWriter;
+    }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -33,14 +39,12 @@ public class SecurityConfig {
                         .anyRequest().denyAll()
                 )
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            log.warn("Unauthorized: {} {}", request.getMethod(), request.getRequestURI());
-                            response.sendError(401, "Unauthorized");
-                        })
-                        .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            log.warn("Access denied: {} {}", request.getMethod(), request.getRequestURI());
-                            response.sendError(403, "Forbidden");
-                        })
+                        .authenticationEntryPoint((request, response, authException) ->
+                                errorResponseWriter.write(request, response, HttpStatus.UNAUTHORIZED,
+                                        "Unauthorized", ErrorCodes.AUTH_UNAUTHORIZED))
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                errorResponseWriter.write(request, response, HttpStatus.FORBIDDEN,
+                                        "Access denied", ErrorCodes.AUTH_FORBIDDEN))
                 );
 
         return http.build();

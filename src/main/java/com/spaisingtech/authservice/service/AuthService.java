@@ -1,5 +1,6 @@
 package com.spaisingtech.authservice.service;
 
+import com.spaisingtech.authservice.api.TraceIdFilter;
 import com.spaisingtech.authservice.dto.CreateUserProfileRequest;
 import com.spaisingtech.authservice.dto.LoginRequest;
 import com.spaisingtech.authservice.dto.LoginResponse;
@@ -15,6 +16,7 @@ import com.spaisingtech.authservice.repository.UserRepository;
 import com.spaisingtech.authservice.service.external.UserService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -62,8 +64,9 @@ public class AuthService {
                 .tenantId(request.getTenantId())
                 .build();
 
-                userServiceClient.createProfile(profileReq);
-                return new RegisterResponse(user.getId(), user.getUsername(), "Registered successfully");
+        userServiceClient.createProfile(profileReq);
+        log.info("User registered userId={} traceId={}", user.getId(), currentTraceId());
+        return new RegisterResponse(user.getId(), user.getUsername(), "Registered successfully");
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -81,32 +84,34 @@ public class AuthService {
 
         String accessToken = jwtGenerator.generateAccessToken(user);
         String refreshToken = refreshTokenService.createRefreshToken(user.getId());
+        log.info("User authenticated userId={} traceId={}", user.getId(), currentTraceId());
 
         return new LoginResponse(accessToken, refreshToken);
     }
 
     public LoginResponse refreshToken(String refreshToken) {
-        log.info("Refreshing access token");
-        log.debug("Refresh token present: {}", refreshToken != null);
-
         Long userId = refreshTokenService.validateAndGetUserId(refreshToken);
-        log.debug("Refresh token resolved userId: {}", userId);
 
         User user = userRepository.findById(userId)
                 .orElseThrow(InvalidCredentialsException::new);
 
         if (!user.isEnabled()) {
-            log.warn("User disabled for refresh token userId={}", userId);
             throw new UserDisabledException();
         }
 
         String newAccessToken = jwtGenerator.generateAccessToken(user);
 
         // refresh token remains the same (rotation comes later)
+        log.info("Access token refreshed userId={} traceId={}", userId, currentTraceId());
         return new LoginResponse(newAccessToken, refreshToken);
     }
 
     public void logout(String refreshToken) {
         refreshTokenService.revokeRefreshToken(refreshToken);
+        log.info("Refresh token revoked traceId={}", currentTraceId());
+    }
+
+    private String currentTraceId() {
+        return MDC.get(TraceIdFilter.MDC_TRACE_ID_KEY);
     }
 }

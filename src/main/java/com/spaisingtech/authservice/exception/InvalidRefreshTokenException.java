@@ -1,8 +1,10 @@
 package com.spaisingtech.authservice.exception;
 
-public class InvalidRefreshTokenException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class InvalidRefreshTokenException extends BaseBusinessException {
 
     public InvalidRefreshTokenException() {
-        super("Invalid or expired refresh token");
+        super("Invalid or expired refresh token", HttpStatus.UNAUTHORIZED, ErrorCodes.AUTH_INVALID_REFRESH_TOKEN);
     }
 }

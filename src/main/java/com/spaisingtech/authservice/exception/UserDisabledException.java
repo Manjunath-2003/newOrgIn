@@ -1,8 +1,10 @@
 package com.spaisingtech.authservice.exception;
 
-public class UserDisabledException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class UserDisabledException extends BaseBusinessException {
 
     public UserDisabledException() {
-        super("User account is disabled");
+        super("User account is disabled", HttpStatus.FORBIDDEN, ErrorCodes.AUTH_USER_DISABLED);
     }
 }

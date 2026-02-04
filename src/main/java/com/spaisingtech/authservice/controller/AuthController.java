@@ -16,7 +16,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
-@Slf4j
 @Tag(name = "Authentication")
 public class AuthController {
 
@@ -114,20 +112,15 @@ public class AuthController {
             @RequestBody(required = false) RefreshTokenRequest request,
             @RequestHeader(value = "X-Refresh-Token", required = false) String headerToken) {
 
-        log.info("Refresh token request received");
-
         String refreshToken = null;
 
         if (request != null && request.getRefreshToken() != null && !request.getRefreshToken().isBlank()) {
             refreshToken = request.getRefreshToken();
-            log.debug("Refresh token received from body");
         } else if (headerToken != null && !headerToken.isBlank()) {
             refreshToken = headerToken;
-            log.debug("Refresh token received from header");
         }
 
         if (refreshToken == null) {
-            log.error("Refresh token missing in both body and header");
             throw new MissingRefreshTokenException();
         }
 

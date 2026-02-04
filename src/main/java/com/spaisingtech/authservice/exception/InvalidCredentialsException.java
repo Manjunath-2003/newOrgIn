@@ -1,8 +1,10 @@
 package com.spaisingtech.authservice.exception;
 
-public class InvalidCredentialsException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class InvalidCredentialsException extends BaseBusinessException {
 
     public InvalidCredentialsException() {
-        super("Invalid username or password");
+        super("Invalid username or password", HttpStatus.UNAUTHORIZED, ErrorCodes.AUTH_INVALID_CREDENTIALS);
     }
 }

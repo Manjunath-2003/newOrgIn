@@ -4,7 +4,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -13,8 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
-@Slf4j
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class RequestLoggingFilter extends OncePerRequestFilter {
 
     @Override
@@ -23,17 +21,6 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-        log.info("Incoming request: {} {} contentType={} contentLength={}",
-                request.getMethod(),
-                request.getRequestURI(),
-                request.getContentType(),
-                request.getContentLengthLong());
-
         filterChain.doFilter(request, response);
-
-        log.info("Response status for {} {}: {}",
-                request.getMethod(),
-                request.getRequestURI(),
-                response.getStatus());
     }
 }
