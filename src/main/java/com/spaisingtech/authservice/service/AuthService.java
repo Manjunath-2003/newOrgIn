@@ -1,7 +1,6 @@
 package com.spaisingtech.authservice.service;
 
 import com.spaisingtech.authservice.api.TraceIdFilter;
-import com.spaisingtech.authservice.dto.CreateUserProfileRequest;
 import com.spaisingtech.authservice.dto.LoginRequest;
 import com.spaisingtech.authservice.dto.LoginResponse;
 import com.spaisingtech.authservice.dto.RegisterRequest;
@@ -15,7 +14,6 @@ import com.spaisingtech.authservice.exception.UserDisabledException;
 import com.spaisingtech.authservice.repository.RoleRepository;
 import com.spaisingtech.authservice.repository.UserRepository;
 import com.spaisingtech.authservice.repository.UserRoleRepository;
-import com.spaisingtech.authservice.service.external.UserService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -39,7 +37,6 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtGenerator jwtGenerator;
     private final RefreshTokenService refreshTokenService;
-    private final UserService userServiceClient;
 
 
 
@@ -68,18 +65,6 @@ public class AuthService {
         userRoleLink.setOrganizationId(user.getOrganizationId());
         userRoleRepository.save(userRoleLink);
 
-        CreateUserProfileRequest profileReq = CreateUserProfileRequest.builder()
-                .userId(user.getId())
-                .fullName(request.getFullName())
-                .email(request.getEmail())
-                .phone(request.getPhone())
-                .department(request.getDepartment())
-                .designation(request.getDesignation())
-                .businessUnit(request.getBusinessUnit())
-                .tenantId(request.getTenantId())
-                .build();
-
-        userServiceClient.createProfile(profileReq);
         log.info("User registered userId={} traceId={}", user.getId(), currentTraceId());
         return new RegisterResponse(user.getId(), user.getEmail(), "Registered successfully");
     }

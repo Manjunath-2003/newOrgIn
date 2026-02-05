@@ -3,6 +3,7 @@ package com.spaisingtech.authservice.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,7 +24,11 @@ public class RegisterRequest {
     private String supplierId;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 100)
+    @Size(min = 8, max = 100)
+    @Pattern(
+            regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[@#$%^&+=!]).+$",
+            message = "Password must contain upper, lower, digit, and special character"
+    )
     @Schema(description = "Strong password", example = "Jony@123")
     private String password;
 
