@@ -18,7 +18,7 @@ public class RefreshTokenService {
         this.redisTemplate = redisTemplate;
     }
 
-    public String createRefreshToken(Long userId) {
+    public String createRefreshToken(String userId) {
 
         String token = UUID.randomUUID().toString();
         String key = buildKey(token);
@@ -29,7 +29,7 @@ public class RefreshTokenService {
         return token;
     }
 
-    public Long validateAndGetUserId(String refreshToken) {
+    public String validateAndGetUserId(String refreshToken) {
         String key = buildKey(refreshToken);
         String userId = redisTemplate.opsForValue().get(key);
 
@@ -37,7 +37,7 @@ public class RefreshTokenService {
             throw new InvalidRefreshTokenException();
         }
 
-        return Long.valueOf(userId);
+        return userId;
     }
 
     public void revokeRefreshToken(String refreshToken) {

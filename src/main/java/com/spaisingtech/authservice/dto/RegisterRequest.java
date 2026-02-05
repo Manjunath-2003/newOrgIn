@@ -11,10 +11,16 @@ import lombok.Setter;
 @Setter
 public class RegisterRequest {
 
-    @NotBlank(message = "Username is required")
-    @Size(min = 3, max = 50)
-    @Schema(description = "Unique username", example = "jony")
-    private String username;
+    @NotBlank(message = "Organization id is required")
+    @Schema(description = "Organization id", example = "org-001")
+    private String organizationId;
+
+    @NotBlank(message = "User type is required")
+    @Schema(description = "User type", example = "EMPLOYEE")
+    private String userType;
+
+    @Schema(description = "Supplier id (for supplier users)", example = "sup-101")
+    private String supplierId;
 
     @NotBlank(message = "Password is required")
     @Size(min = 6, max = 100)

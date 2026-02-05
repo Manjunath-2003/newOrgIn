@@ -9,6 +9,6 @@ import java.io.Serializable;
 @Getter
 public class RefreshToken implements Serializable {
     private String token;
-    private Long userId;
+    private String userId;
 }
 

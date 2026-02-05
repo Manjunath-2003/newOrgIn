@@ -1,7 +1,6 @@
 package com.spaisingtech.authservice.service;
 
-import com.spaisingtech.authservice.entities.Role;
-import com.spaisingtech.authservice.entities.User;
+import com.spaisingtech.authservice.entity.User;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,13 +29,7 @@ import java.util.List;
             );
         }
 
-        public String generateAccessToken(User user) {
-
-            List<String> roles = user.getRoles()
-                    .stream()
-                    .map(Role::getName)
-                    .toList();
-
+        public String generateAccessToken(User user, List<String> roles) {
             return Jwts.builder()
                     .setSubject(user.getId().toString())
                     .claim("roles", roles)

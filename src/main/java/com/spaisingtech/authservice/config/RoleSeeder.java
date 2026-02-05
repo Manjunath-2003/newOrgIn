@@ -1,12 +1,18 @@
 package com.spaisingtech.authservice.config;
 
-import com.spaisingtech.authservice.entities.Role;
+import com.spaisingtech.authservice.entity.Role;
 import com.spaisingtech.authservice.repository.RoleRepository;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.Set;
+
+/**
+ * Seeds mandatory system roles at application startup.
+ *
+ * Ensures required roles exist in the database in an idempotent manner.
+ */
 
 @Configuration
 public class RoleSeeder {

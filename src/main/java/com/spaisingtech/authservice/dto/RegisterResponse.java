@@ -8,9 +8,9 @@ import lombok.Getter;
 @AllArgsConstructor
 public class RegisterResponse {
     @Schema(description = "Newly created user id", example = "101")
-    private Long userId;
-    @Schema(description = "Registered username", example = "jony")
-    private String username;
+    private String userId;
+    @Schema(description = "Registered email", example = "jony@example.com")
+    private String email;
     @Schema(description = "Status message", example = "Registered successfully")
     private String message;
 }

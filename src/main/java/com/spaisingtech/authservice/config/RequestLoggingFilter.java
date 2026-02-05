@@ -9,6 +9,15 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+/**
+ * Global request filter for the Auth Service.
+ *
+ * Executes once per HTTP request and serves as an entry point for
+ * cross-cutting concerns such as logging, tracing, and audit handling.
+ * Currently forwards the request without additional processing.
+ */
+
+
 import java.io.IOException;
 
 @Component

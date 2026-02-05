@@ -10,8 +10,8 @@ import lombok.Setter;
 public class LoginRequest {
 
     @NotBlank
-    @Schema(description = "Username used during registration", example = "jony")
-    private String username;
+    @Schema(description = "Email used during registration", example = "jony@example.com")
+    private String email;
 
     @NotBlank
     @Schema(description = "User password", example = "Jony@123")

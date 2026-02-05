@@ -42,7 +42,9 @@ public class AuthController {
                             schema = @Schema(implementation = RegisterRequest.class),
                             examples = @ExampleObject(value = """
                                     {
-                                      "username": "jony",
+                                      "organizationId": "org-001",
+                                      "userType": "EMPLOYEE",
+                                      "supplierId": "sup-101",
                                       "password": "Jony@123",
                                       "fullName": "Jony Doe",
                                       "email": "jony@example.com",
@@ -58,7 +60,7 @@ public class AuthController {
             responses = {
                     @ApiResponse(responseCode = "201", description = "Registered successfully",
                             content = @Content(schema = @Schema(implementation = RegisterResponse.class))),
-                    @ApiResponse(responseCode = "409", description = "Username already exists"),
+                    @ApiResponse(responseCode = "409", description = "Email already exists"),
                     @ApiResponse(responseCode = "400", description = "Validation failed")
             }
     )
@@ -79,7 +81,7 @@ public class AuthController {
                             schema = @Schema(implementation = LoginRequest.class),
                             examples = @ExampleObject(value = """
                                     {
-                                      "username": "jony",
+                                      "email": "jony@example.com",
                                       "password": "Jony@123"
                                     }
                                     """)

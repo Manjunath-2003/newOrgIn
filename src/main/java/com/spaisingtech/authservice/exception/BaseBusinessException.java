@@ -2,6 +2,14 @@ package com.spaisingtech.authservice.exception;
 
 import org.springframework.http.HttpStatus;
 
+/**
+ * Base exception for all business-level errors in the Auth Service.
+ *
+ * Encapsulates an HTTP status and a stable application error code,
+ * allowing consistent error handling and API responses across services.
+ */
+
+
 public class BaseBusinessException extends RuntimeException {
 
     private final HttpStatus status;

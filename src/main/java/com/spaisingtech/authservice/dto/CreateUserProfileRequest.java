@@ -13,7 +13,7 @@ import lombok.Setter;
 @AllArgsConstructor
 public class CreateUserProfileRequest {
 
-    private Long userId;
+    private String userId;
     private String fullName;
     private String email;
     private String phone;
