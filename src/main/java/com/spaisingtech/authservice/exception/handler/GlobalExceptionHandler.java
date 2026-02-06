@@ -1,7 +1,6 @@
 package com.spaisingtech.authservice.exception.handler;
 
 import com.spaisingtech.authservice.api.ApiErrorResponse;
-import com.spaisingtech.authservice.api.TraceIdFilter;
 import com.spaisingtech.authservice.exception.BaseBusinessException;
 import com.spaisingtech.authservice.exception.ErrorCodes;
 import jakarta.persistence.EntityNotFoundException;
@@ -29,91 +28,161 @@ import java.util.stream.Collectors;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    private static final String TRACE_ID_KEY = "traceId";
+
     private final String serviceName;
 
-    public GlobalExceptionHandler(@Value("${spring.application.name:auth-service}") String serviceName) {
+    public GlobalExceptionHandler(
+            @Value("${spring.application.name:auth-service}") String serviceName) {
         this.serviceName = serviceName;
     }
 
     @ExceptionHandler(BaseBusinessException.class)
-    public ResponseEntity<ApiErrorResponse> handleBusiness(BaseBusinessException ex,
-                                                           HttpServletRequest request) {
-        return buildErrorResponse(ex.getStatus(), ex.getMessage(), ex.getErrorCode(), request, ex);
+    public ResponseEntity<ApiErrorResponse> handleBusiness(
+            BaseBusinessException ex,
+            HttpServletRequest request) {
+
+        return buildErrorResponse(
+                ex.getStatus(),
+                ex.getMessage(),
+                ex.getErrorCode(),
+                request,
+                ex
+        );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException ex,
-                                                             HttpServletRequest request) {
-        String details = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + " " + error.getDefaultMessage())
+    public ResponseEntity<ApiErrorResponse> handleValidation(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
+
+        String details = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(e -> e.getField() + " " + e.getDefaultMessage())
                 .collect(Collectors.joining("; "));
-        String message = details.isBlank() ? "Validation failed" : "Validation failed: " + details;
-        return buildErrorResponse(HttpStatus.BAD_REQUEST, message, ErrorCodes.VALIDATION_ERROR, request, ex);
+
+        String message = details.isBlank()
+                ? "Validation failed"
+                : "Validation failed: " + details;
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                message,
+                ErrorCodes.VALIDATION_ERROR,
+                request,
+                ex
+        );
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiErrorResponse> handleConstraintViolation(ConstraintViolationException ex,
-                                                                      HttpServletRequest request) {
-        return buildErrorResponse(HttpStatus.BAD_REQUEST, "Validation failed", ErrorCodes.VALIDATION_ERROR, request, ex);
+    public ResponseEntity<ApiErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request) {
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Validation failed",
+                ErrorCodes.VALIDATION_ERROR,
+                request,
+                ex
+        );
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex,
-                                                                 HttpServletRequest request) {
-        return buildErrorResponse(HttpStatus.BAD_REQUEST, "Invalid or missing JSON request body",
-                ErrorCodes.MALFORMED_REQUEST, request, ex);
+    public ResponseEntity<ApiErrorResponse> handleUnreadableBody(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Invalid or missing JSON request body",
+                ErrorCodes.MALFORMED_REQUEST,
+                request,
+                ex
+        );
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex,
-                                                                     HttpServletRequest request) {
-        return buildErrorResponse(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed",
-                ErrorCodes.METHOD_NOT_ALLOWED, request, ex);
-    }
+    public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request) {
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<ApiErrorResponse> handleResponseStatus(ResponseStatusException ex,
-                                                                  HttpServletRequest request) {
-        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
-        HttpStatus resolved = status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR;
-        String message = ex.getReason() != null ? ex.getReason() : resolved.getReasonPhrase();
-        String errorCode = resolveErrorCode(resolved);
-        return buildErrorResponse(resolved, message, errorCode, request, ex);
+        return buildErrorResponse(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "Method not allowed",
+                ErrorCodes.METHOD_NOT_ALLOWED,
+                request,
+                ex
+        );
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ApiErrorResponse> handleAuthentication(AuthenticationException ex,
-                                                                 HttpServletRequest request) {
-        return buildErrorResponse(HttpStatus.UNAUTHORIZED, "Unauthorized", ErrorCodes.AUTH_UNAUTHORIZED, request, ex);
+    public ResponseEntity<ApiErrorResponse> handleAuthentication(
+            AuthenticationException ex,
+            HttpServletRequest request) {
+
+        return buildErrorResponse(
+                HttpStatus.UNAUTHORIZED,
+                "Unauthorized",
+                ErrorCodes.AUTH_UNAUTHORIZED,
+                request,
+                ex
+        );
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex,
-                                                               HttpServletRequest request) {
-        return buildErrorResponse(HttpStatus.FORBIDDEN, "Access denied", ErrorCodes.AUTH_FORBIDDEN, request, ex);
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+
+        return buildErrorResponse(
+                HttpStatus.FORBIDDEN,
+                "Access denied",
+                ErrorCodes.AUTH_FORBIDDEN,
+                request,
+                ex
+        );
     }
 
     @ExceptionHandler({EntityNotFoundException.class, NoSuchElementException.class})
-    public ResponseEntity<ApiErrorResponse> handleNotFound(RuntimeException ex,
-                                                           HttpServletRequest request) {
-        return buildErrorResponse(HttpStatus.NOT_FOUND, "Resource not found",
-                ErrorCodes.RESOURCE_NOT_FOUND, request, ex);
+    public ResponseEntity<ApiErrorResponse> handleNotFound(
+            RuntimeException ex,
+            HttpServletRequest request) {
+
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
+                "Resource not found",
+                ErrorCodes.RESOURCE_NOT_FOUND,
+                request,
+                ex
+        );
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiErrorResponse> handleGeneric(Exception ex,
-                                                          HttpServletRequest request) {
-        return buildErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected system error",
-                ErrorCodes.INTERNAL_ERROR, request, ex);
+    public ResponseEntity<ApiErrorResponse> handleGeneric(
+            Exception ex,
+            HttpServletRequest request) {
+
+        return buildErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Unexpected system error",
+                ErrorCodes.INTERNAL_ERROR,
+                request,
+                ex
+        );
     }
 
-    private ResponseEntity<ApiErrorResponse> buildErrorResponse(HttpStatus status,
-                                                                String message,
-                                                                String errorCode,
-                                                                HttpServletRequest request,
-                                                                Exception ex) {
-        String traceId = MDC.get(TraceIdFilter.MDC_TRACE_ID_KEY);
+    private ResponseEntity<ApiErrorResponse> buildErrorResponse(
+            HttpStatus status,
+            String message,
+            String errorCode,
+            HttpServletRequest request,
+            Exception ex) {
+
+        String traceId = MDC.get(TRACE_ID_KEY);
         String path = request.getRequestURI();
+
         ApiErrorResponse response = ApiErrorResponse.builder()
                 .timestamp(Instant.now().toString())
                 .status(status.value())
@@ -127,31 +196,36 @@ public class GlobalExceptionHandler {
                 .build();
 
         logException(status, errorCode, path, traceId, ex);
+
         return ResponseEntity.status(status).body(response);
     }
 
-    private void logException(HttpStatus status,
-                              String errorCode,
-                              String path,
-                              String traceId,
-                              Exception ex) {
-        if (status.is5xxServerError()) {
-            log.error("Error handled status={} path={} errorCode={} traceId={} message={}",
-                    status.value(), path, errorCode, traceId, ex.getMessage(), ex);
-        } else {
-            log.warn("Error handled status={} path={} errorCode={} traceId={} message={}",
-                    status.value(), path, errorCode, traceId, ex.getMessage());
-        }
-    }
+    private void logException(
+            HttpStatus status,
+            String errorCode,
+            String path,
+            String traceId,
+            Exception ex) {
 
-    private String resolveErrorCode(HttpStatus status) {
-        return switch (status) {
-            case UNAUTHORIZED -> ErrorCodes.AUTH_UNAUTHORIZED;
-            case FORBIDDEN -> ErrorCodes.AUTH_FORBIDDEN;
-            case NOT_FOUND -> ErrorCodes.RESOURCE_NOT_FOUND;
-            case METHOD_NOT_ALLOWED -> ErrorCodes.METHOD_NOT_ALLOWED;
-            case BAD_REQUEST -> ErrorCodes.MALFORMED_REQUEST;
-            default -> ErrorCodes.INTERNAL_ERROR;
-        };
+        if (status.is5xxServerError()) {
+            log.error(
+                    "Error handled status={} path={} errorCode={} traceId={} message={}",
+                    status.value(),
+                    path,
+                    errorCode,
+                    traceId,
+                    ex.getMessage(),
+                    ex
+            );
+        } else {
+            log.warn(
+                    "Error handled status={} path={} errorCode={} traceId={} message={}",
+                    status.value(),
+                    path,
+                    errorCode,
+                    traceId,
+                    ex.getMessage()
+            );
+        }
     }
 }

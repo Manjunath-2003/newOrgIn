@@ -14,11 +14,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 import java.time.Instant;
-/**
- * Uses ResponseBodyAdvice to centrally wrap all successful API responses
- * into a standardized global success response format, keeping controllers
- * clean and enforcing a consistent application-wide API contract.
- */
+
 @RestControllerAdvice(basePackages = "com.spaisingtech.authservice")
 public class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
 
@@ -46,21 +42,31 @@ public class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
                                   ServerHttpRequest request,
                                   ServerHttpResponse response) {
 
+        // Skip non-JSON responses
+        if (selectedContentType == null ||
+                !MediaType.APPLICATION_JSON.isCompatibleWith(selectedContentType)) {
+            return body;
+        }
+
         // Prevent double wrapping
         if (body instanceof ApiResponse || body instanceof ApiErrorResponse) {
             return body;
         }
 
-        // Safely get HTTP status (works in all Spring versions)
         int statusCode = HttpStatus.OK.value();
         if (response instanceof ServletServerHttpResponse servletResponse) {
             statusCode = servletResponse.getServletResponse().getStatus();
         }
 
+        // Do not wrap empty responses
+        if (statusCode == HttpStatus.NO_CONTENT.value() || body == null) {
+            return body;
+        }
+
         HttpStatus status = HttpStatus.resolve(statusCode);
         String message = status != null ? status.getReasonPhrase() : "Success";
 
-        String traceId = MDC.get(TraceIdFilter.MDC_TRACE_ID_KEY);
+        String traceId = resolveTraceId(request);
         String path = request.getURI().getPath();
 
         ApiResponse<Object> apiResponse = ApiResponse.builder()
@@ -84,5 +90,29 @@ public class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
         }
 
         return apiResponse;
+    }
+
+    /**
+     * Resolve traceId without hard dependency on filters or Micrometer.
+     */
+    private String resolveTraceId(ServerHttpRequest request) {
+
+        // 1.MDC (future Micrometer / gateway propagation)
+        String traceId = MDC.get("traceId");
+        if (traceId != null && !traceId.isBlank()) {
+            return traceId;
+        }
+
+        // 2.W3C traceparent header
+        String traceparent = request.getHeaders().getFirst("traceparent");
+        if (traceparent != null && traceparent.contains("-")) {
+            String[] parts = traceparent.split("-");
+            if (parts.length >= 2) {
+                return parts[1];
+            }
+        }
+
+        // 3.No trace available
+        return "";
     }
 }
