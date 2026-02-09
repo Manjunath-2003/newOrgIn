@@ -1,4 +1,6 @@
 package com.spaisingtech.authservice.entity;
+
+import com.spaisingtech.authservice.enums.InvitationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -35,18 +37,30 @@ public class Invitation {
     @Column(name = "role_id", nullable = false)
     private Integer roleId;
 
-    @Column(name = "status")
-    private String status;
+    @Column(name = "invite_token_hash", nullable = false)
+    private String inviteTokenHash;
 
-    @Column(name = "expiry_date")
-    private Instant expiryDate;
+    @Enumerated(EnumType.STRING)
+    private InvitationStatus status;
 
-    @Column(name = "sent_at", updatable = false)
+    @Column(name = "sent_at")
     private Instant sentAt;
 
-    @PrePersist
-    void onCreate() {
-        this.sentAt = Instant.now();
-    }
-}
+    @Column(name = "last_sent_at")
+    private Instant lastSentAt;
 
+    @Column(name = "expiry_date", nullable = false)
+    private Instant expiryDate;
+
+    @Column(name = "accepted_at")
+    private Instant acceptedAt;
+
+    @Column(name = "revoked_at")
+    private Instant revokedAt;
+
+    @Column(name = "resend_count")
+    private int resendCount;
+
+    @Column(name = "created_at", updatable = false)
+    private Instant createdAt;
+}

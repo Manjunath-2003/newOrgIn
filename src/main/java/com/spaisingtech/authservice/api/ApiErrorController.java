@@ -20,9 +20,7 @@ import java.util.Map;
 
 @RestController
 @Slf4j
-public class ApiErrorController implements ErrorController {
-
-    private static final String TRACE_ID_KEY = "traceId";
+public class ApiErrorController implements ErrorController { //for unhandled spring internal errors like method not allowed405, Malformed Json400, Invalid URL404, Unauthorized 401, Forbidden403, Internalservererror 500,
 
     private final ErrorAttributes errorAttributes;
     private final String serviceName;
@@ -35,24 +33,18 @@ public class ApiErrorController implements ErrorController {
 
     @RequestMapping("/error")
     public ResponseEntity<ApiErrorResponse> handleError(HttpServletRequest request) {
-
         WebRequest webRequest = new ServletWebRequest(request);
         Map<String, Object> attributes = errorAttributes.getErrorAttributes(
-                webRequest,
-                ErrorAttributeOptions.of(ErrorAttributeOptions.Include.MESSAGE)
-        );
+                webRequest, ErrorAttributeOptions.of(ErrorAttributeOptions.Include.MESSAGE));
 
         int statusValue = (int) attributes.getOrDefault("status", 500);
         String error = (String) attributes.getOrDefault("error", "Internal Server Error");
         String message = (String) attributes.getOrDefault("message", error);
         String path = (String) attributes.getOrDefault("path", request.getRequestURI());
+        String traceId = resolveTraceId(request);
 
         HttpStatus status = HttpStatus.resolve(statusValue);
         String errorCode = resolveErrorCode(status);
-        String traceId = resolveTraceId(request);
-
-        String method = request.getMethod();
-        String clientIp = request.getRemoteAddr();
 
         ApiErrorResponse response = ApiErrorResponse.builder()
                 .timestamp(Instant.now().toString())
@@ -66,64 +58,28 @@ public class ApiErrorController implements ErrorController {
                 .traceId(traceId)
                 .build();
 
-        logError(statusValue, method, path, clientIp, errorCode, traceId, message);
-
+        logByStatus(statusValue, path, errorCode, traceId, message);
         return ResponseEntity.status(statusValue).body(response);
     }
 
-    private void logError(int status,
-                          String method,
-                          String path,
-                          String clientIp,
-                          String errorCode,
-                          String traceId,
-                          String message) {
-
-        if (status >= 500) {
-            log.error(
-                    "Auth service error method={} path={} status={} errorCode={} traceId={} clientIp={} message={}",
-                    method, path, status, errorCode, traceId, clientIp, message
-            );
-        } else {
-            log.warn(
-                    "Client error method={} path={} status={} errorCode={} traceId={} clientIp={} message={}",
-                    method, path, status, errorCode, traceId, clientIp, message
-            );
-        }
-    }
-
-    /**
-     * Resolve traceId.
-     */
     private String resolveTraceId(HttpServletRequest request) {
-
-        // 1. MDC (Micrometer / future tracing)
-        String traceId = MDC.get(TRACE_ID_KEY);
+        Object traceIdAttr = request.getAttribute(TraceIdFilter.MDC_TRACE_ID_KEY);
+        if (traceIdAttr != null) {
+            return traceIdAttr.toString();
+        }
+        String traceId = MDC.get(TraceIdFilter.MDC_TRACE_ID_KEY);
         if (traceId != null && !traceId.isBlank()) {
             return traceId;
         }
-
-        // 2. API Gateway or upstream header
-        traceId = request.getHeader("X-Trace-Id");
-        if (traceId != null && !traceId.isBlank()) {
-            return traceId;
-        }
-
-        traceId = request.getHeader("traceparent");
-        if (traceId != null && !traceId.isBlank()) {
-            return traceId;
-        }
-
-        // 3. Tracing not configured (valid state)
-        return null;
+        String traceparent = request.getHeader(TraceIdFilter.TRACEPARENT_HEADER);
+        String parsed = TraceIdFilter.extractTraceIdFromTraceparent(traceparent);
+        return parsed != null ? parsed : "";
     }
 
     private String resolveErrorCode(HttpStatus status) {
-
         if (status == null) {
             return ErrorCodes.INTERNAL_ERROR;
         }
-
         return switch (status) {
             case UNAUTHORIZED -> ErrorCodes.AUTH_UNAUTHORIZED;
             case FORBIDDEN -> ErrorCodes.AUTH_FORBIDDEN;
@@ -132,5 +88,19 @@ public class ApiErrorController implements ErrorController {
             case BAD_REQUEST -> ErrorCodes.MALFORMED_REQUEST;
             default -> ErrorCodes.INTERNAL_ERROR;
         };
+    }
+
+    private void logByStatus(int status,
+                             String path,
+                             String errorCode,
+                             String traceId,
+                             String message) {
+        if (status >= 500) {
+            log.error("Error handled status={} path={} errorCode={} traceId={} message={}",
+                    status, path, errorCode, traceId, message);
+        } else {
+            log.warn("Error handled status={} path={} errorCode={} traceId={} message={}",
+                    status, path, errorCode, traceId, message);
+        }
     }
 }

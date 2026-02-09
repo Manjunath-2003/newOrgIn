@@ -18,20 +18,31 @@ public class Organization {
     @Column(name = "id", columnDefinition = "CHAR(36)", nullable = false)
     private String id;
 
-    @Column(name = "name", nullable = false)
+    @Column(nullable = false)
     private String name;
 
-    @Column(name = "domain", unique = true)
+    @Column(unique = true)
     private String domain;
+
+    @Column(name = "erp_system")
+    private String erpSystem;
 
     @Column(name = "is_active")
     private Boolean isActive = true;
 
-    @Column(name = "created_at", updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "updated_at")
+    private Instant updatedAt;
 
     @PrePersist
     void onCreate() {
         this.createdAt = Instant.now();
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = Instant.now();
     }
 }

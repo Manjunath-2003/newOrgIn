@@ -16,9 +16,9 @@ public class Permission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "code", nullable = false, unique = true)
+    @Column(nullable = false, unique = true)
     private String code;
 
-    @Column(name = "description")
+    @Column(columnDefinition = "TEXT")
     private String description;
 }

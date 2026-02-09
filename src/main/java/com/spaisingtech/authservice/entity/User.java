@@ -1,12 +1,21 @@
 package com.spaisingtech.authservice.entity;
 
+import com.spaisingtech.authservice.enums.UserStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
 
 @Entity
-@Table(name = "users")
+@Table(
+        name = "users",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_users_org_email",
+                        columnNames = {"organization_id", "email"}
+                )
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -15,13 +24,13 @@ import java.time.Instant;
 public class User {
 
     @Id
-    @Column(name = "id", columnDefinition = "CHAR(36)", nullable = false)
+    @Column(name = "id", columnDefinition = "CHAR(36)")
     private String id;
 
-    @Column(name = "organization_id", columnDefinition = "CHAR(36)", nullable = false)
+    @Column(name = "organization_id", nullable = false, columnDefinition = "CHAR(36)")
     private String organizationId;
 
-    @Column(name = "user_type", nullable = false)
+    @Column(name = "user_type", nullable = false, length = 20)
     private String userType;
 
     @Column(name = "supplier_id", columnDefinition = "CHAR(36)")
@@ -33,23 +42,23 @@ public class User {
     @Column(name = "last_name")
     private String lastName;
 
-    @Column(name = "email", nullable = false, unique = true)
+    @Column(nullable = false)
     private String email;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    @Column(name = "status")
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private UserStatus status;
 
-    @Column(name = "last_login_ip", length = 45)
+    @Column(name = "last_login_ip")
     private String lastLoginIp;
 
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
     @Column(name = "failed_login_attempts")
-    private Integer failedLoginAttempts = 0;
+    private int failedLoginAttempts;
 
     @Column(name = "locked_until")
     private Instant lockedUntil;
@@ -61,14 +70,14 @@ public class User {
     private Instant updatedAt;
 
     @PrePersist
-    void onCreate() {
-        this.createdAt = Instant.now();
-        this.updatedAt = Instant.now();
+    protected void onCreate() {
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
     }
 
     @PreUpdate
-    void onUpdate() {
+    protected void onUpdate() {
         this.updatedAt = Instant.now();
     }
 }
-
